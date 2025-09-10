@@ -10,14 +10,29 @@ import taskRoutes from "./routes/taskRoutes.js";
 import userRoutes from "./routes/users.js";
 import contactRoutes from "./routes/contactRoutes.js";
 
-
-
-
 connectDB();
 
 const app = express();
 
-app.use(cors({ origin: "http://localhost:3000", credentials: true }));
+// ✅ CORS Setup (supports local + Vercel frontend)
+const allowedOrigins = [
+  "http://localhost:3000",               // local frontend
+  "https://your-frontend.vercel.app"     // replace with actual deployed frontend URL
+];
+
+app.use(
+  cors({
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
+    credentials: true,
+  })
+);
+
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
@@ -36,7 +51,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ message: "Something went wrong" });
 });
 
+// ✅ Correct port for Vercel / local
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
 });
+
+// ✅ Export app for Vercel serverless compatibility
+export default app;
